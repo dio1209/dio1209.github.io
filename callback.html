@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>授權回傳｜個人用車助理</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.6; color: #222; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f3f3; padding: 1rem; border-radius: 6px; user-select: all; -webkit-user-select: all; }
+    button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
+    .error { color: #a40000; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>授權回傳</h1>
+    <p id="status">正在讀取授權結果……</p>
+    <section id="content" hidden>
+      <h2 id="label"></h2>
+      <pre id="value"></pre>
+      <button id="copy" type="button">複製</button>
+      <p id="copy-status" role="status" aria-live="polite"></p>
+    </section>
+    <p>請勿將授權碼分享給不相關的人。完成後可關閉此頁面。</p>
+    <noscript><p>此頁面需要啟用 JavaScript 才能顯示授權結果。</p></noscript>
+  </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code");
+      var error = params.get("error");
+      var description = params.get("error_description");
+      var status = document.getElementById("status");
+      var content = document.getElementById("content");
+      var label = document.getElementById("label");
+      var value = document.getElementById("value");
+      var copy = document.getElementById("copy");
+      var copyStatus = document.getElementById("copy-status");
+
+      if (error) {
+        status.textContent = "授權未完成。請複製下方錯誤訊息，交回給你的個人用車助理。";
+        status.className = "error";
+        label.textContent = "錯誤訊息";
+        value.textContent = description ? error + "：" + description : error;
+        content.hidden = false;
+      } else if (code) {
+        status.textContent = "已收到授權碼。請盡快複製下方授權碼，交回給你的個人用車助理。";
+        label.textContent = "授權碼";
+        value.textContent = code;
+        copy.textContent = "複製授權碼";
+        content.hidden = false;
+      } else {
+        status.textContent = "此頁面沒有收到授權碼或錯誤訊息。請從原本的授權連結重新開始。";
+      }
+
+      copy.addEventListener("click", async function () {
+        var text = error ? value.textContent : code;
+        try {
+          if (!navigator.clipboard || !window.isSecureContext) throw new Error("clipboard unavailable");
+          await navigator.clipboard.writeText(text);
+          copyStatus.textContent = "已複製。";
+        } catch (_) {
+          var area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          var ok = false;
+          try {
+            area.select();
+            ok = document.execCommand("copy");
+          } catch (e) {
+            ok = false;
+          }
+          document.body.removeChild(area);
+          if (ok) {
+            copyStatus.textContent = "已複製。";
+          } else {
+            var range = document.createRange();
+            range.selectNodeContents(value);
+            var selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            copyStatus.textContent = "無法自動複製，已選取內容，請手動複製。";
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
